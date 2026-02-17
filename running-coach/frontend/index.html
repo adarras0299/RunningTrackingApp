@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running Coach</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a26;
+            --bg-card-hover: #22222f;
+            --bg-input: #15151f;
+            --border: #2a2a3a;
+            --border-light: #333348;
+            --text-primary: #e8e6f0;
+            --text-secondary: #8a889a;
+            --text-muted: #5a586a;
+            --accent: #ff5722;
+            --accent-glow: rgba(255, 87, 34, 0.15);
+            --accent-soft: #ff8a65;
+            --green: #4caf50;
+            --green-soft: rgba(76, 175, 80, 0.15);
+            --blue: #42a5f5;
+            --blue-soft: rgba(66, 165, 245, 0.15);
+            --yellow: #ffca28;
+            --yellow-soft: rgba(255, 202, 40, 0.12);
+            --red: #ef5350;
+            --purple: #ab47bc;
+            --purple-soft: rgba(171, 71, 188, 0.12);
+            --sidebar-width: 72px;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* LAYOUT */
+        .app-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 0;
+            gap: 4px;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), #ff8a65);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(255, 87, 34, 0.3);
+        }
+
+        .sidebar-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .sidebar-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+        .sidebar-btn.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+        .sidebar-btn.active::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            width: 3px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 0 3px 3px 0;
+        }
+
+        .sidebar-spacer { flex: 1; }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 40px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .main-content::-webkit-scrollbar { width: 6px; }
+        .main-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-light);
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        /* STAT CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stat-unit {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .stat-change.up { color: var(--green); }
+        .stat-change.down { color: var(--red); }
+
+        /* TABLES */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        tbody tr {
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+
+        /* BADGES */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-completed { background: var(--green-soft); color: var(--green); }
+        .badge-planned { background: var(--blue-soft); color: var(--blue); }
+        .badge-skipped { background: rgba(239, 83, 80, 0.12); color: var(--red); }
+        .badge-partial { background: var(--yellow-soft); color: var(--yellow); }
+
+        .badge-type {
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .type-easy_run { background: var(--green-soft); color: var(--green); }
+        .type-long_run { background: var(--blue-soft); color: var(--blue); }
+        .type-tempo { background: var(--accent-glow); color: var(--accent); }
+        .type-intervals { background: var(--purple-soft); color: var(--purple); }
+        .type-recovery { background: rgba(255, 255, 255, 0.06); color: var(--text-secondary); }
+        .type-race { background: var(--yellow-soft); color: var(--yellow); }
+        .type-fartlek { background: rgba(255, 87, 34, 0.1); color: var(--accent-soft); }
+        .type-rest { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); }
+        .type-hill_repeats { background: var(--purple-soft); color: var(--purple); }
+        .type-cross_training { background: rgba(66, 165, 245, 0.1); color: var(--blue); }
+
+        /* CALENDAR */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .calendar-header {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            padding: 8px 0;
+        }
+
+        .calendar-day {
+            min-height: 90px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .calendar-day:hover {
+            border-color: var(--border-light);
+            background: var(--bg-card-hover);
+        }
+
+        .calendar-day.today {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+
+        .calendar-day-number {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .calendar-day.today .calendar-day-number {
+            color: var(--accent);
+        }
+
+        .calendar-event {
+            font-size: 10px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+        }
+
+        .calendar-nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            font-weight: 700;
+            min-width: 200px;
+        }
+
+        .nav-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-light);
+        }
+
+        /* CHAT */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 130px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .chat-msg {
+            max-width: 75%;
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .chat-msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent), #e64a19);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-msg.assistant {
+            align-self: flex-start;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--accent);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #e64a19);
+            color: white;
+            box-shadow: 0 4px 16px rgba(255, 87, 34, 0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 24px rgba(255, 87, 34, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-light);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            padding: 8px 12px;
+        }
+
+        .btn-ghost:hover {
+            color: var(--text-primary);
+            background: var(--bg-card);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* FORMS */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            width: 90%;
+            max-width: 560px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        /* STRAVA STATUS */
+        .strava-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+        }
+
+        .strava-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .strava-dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(76,175,80,0.5); }
+        .strava-dot.disconnected { background: var(--red); }
+
+        /* WEEKLY CHART (simple CSS bars) */
+        .weekly-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            height: 140px;
+            padding-top: 8px;
+        }
+
+        .bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .bar {
+            width: 100%;
+            max-width: 40px;
+            background: linear-gradient(180deg, var(--accent), rgba(255, 87, 34, 0.3));
+            border-radius: 6px 6px 0 0;
+            min-height: 4px;
+            transition: height 0.5s ease;
+        }
+
+        .bar-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .bar-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        /* EMPTY STATES */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 400px;
+            margin: 0 auto 20px;
+        }
+
+        /* LOADING */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* TOOLTIP */
+        .tooltip-wrapper {
+            position: relative;
+        }
+
+        .sidebar-btn .tooltip {
+            display: none;
+            position: absolute;
+            left: calc(100% + 12px);
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            color: var(--text-primary);
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .sidebar-btn:hover .tooltip {
+            display: block;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        /* Scrollbar for chat */
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .main-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // ===================== API HELPERS =====================
+
+        const api = {
+            async get(url) {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(await res.text());
+                return res.json();
+            },
+            async post(url, data) {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                });
+                if (!res.ok) throw new Error(await res.text());
+                return res.json();
+            },
+            async put(url, data) {
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                });
+                if (!res.ok) throw new Error(await res.text());
+                return res.json();
+            },
+            async del(url) {
+                const res = await fetch(url, { method: 'DELETE' });
+                if (!res.ok) throw new Error(await res.text());
+                return res.json();
+            },
+        };
+
+        // ===================== CONSTANTS =====================
+
+        const WORKOUT_TYPES = {
+            easy_run: { label: 'Footing', color: 'type-easy_run' },
+            long_run: { label: 'Sortie longue', color: 'type-long_run' },
+            tempo: { label: 'Tempo', color: 'type-tempo' },
+            intervals: { label: 'Fractionné', color: 'type-intervals' },
+            recovery: { label: 'Récupération', color: 'type-recovery' },
+            race: { label: 'Course', color: 'type-race' },
+            fartlek: { label: 'Fartlek', color: 'type-fartlek' },
+            hill_repeats: { label: 'Côtes', color: 'type-hill_repeats' },
+            rest: { label: 'Repos', color: 'type-rest' },
+            cross_training: { label: 'Cross-training', color: 'type-cross_training' },
+            other: { label: 'Autre', color: 'type-recovery' },
+        };
+
+        const STATUS_LABELS = {
+            planned: { label: 'Prévu', cls: 'badge-planned' },
+            completed: { label: 'Fait', cls: 'badge-completed' },
+            skipped: { label: 'Raté', cls: 'badge-skipped' },
+            partial: { label: 'Partiel', cls: 'badge-partial' },
+        };
+
+        const PAGES = [
+            { id: 'dashboard', icon: '📊', label: 'Tableau de bord' },
+            { id: 'plan', icon: '📋', label: 'Plan d\'entraînement' },
+            { id: 'calendar', icon: '📅', label: 'Calendrier' },
+            { id: 'activities', icon: '🏃', label: 'Activités' },
+            { id: 'chat', icon: '💬', label: 'Coach IA' },
+        ];
+
+        // ===================== MAIN APP =====================
+
+        function App() {
+            const [page, setPage] = useState('dashboard');
+            const [stravaStatus, setStravaStatus] = useState(null);
+            const [plans, setPlans] = useState([]);
+            const [activePlan, setActivePlan] = useState(null);
+            const [syncing, setSyncing] = useState(false);
+
+            useEffect(() => {
+                loadData();
+            }, []);
+
+            async function loadData() {
+                try {
+                    const [status, plansData] = await Promise.all([
+                        api.get('/api/strava/status'),
+                        api.get('/api/plans'),
+                    ]);
+                    setStravaStatus(status);
+                    setPlans(plansData);
+                    if (plansData.length > 0 && !activePlan) {
+                        setActivePlan(plansData[0]);
+                    }
+                } catch (e) {
+                    console.error('Error loading data:', e);
+                }
+            }
+
+            async function handleSync() {
+                setSyncing(true);
+                try {
+                    const result = await api.post('/api/strava/sync');
+                    // Also auto-link
+                    await api.post('/api/strava/auto-link');
+                    alert(`✅ ${result.synced} nouvelle(s) activité(s) synchronisée(s)`);
+                    loadData();
+                } catch (e) {
+                    alert(`❌ Erreur de sync : ${e.message}`);
+                } finally {
+                    setSyncing(false);
+                }
+            }
+
+            return (
+                <div className="app-layout">
+                    <nav className="sidebar">
+                        <div className="sidebar-logo">🏃</div>
+                        {PAGES.map(p => (
+                            <button
+                                key={p.id}
+                                className={`sidebar-btn ${page === p.id ? 'active' : ''}`}
+                                onClick={() => setPage(p.id)}
+                            >
+                                {p.icon}
+                                <span className="tooltip">{p.label}</span>
+                            </button>
+                        ))}
+                        <div className="sidebar-spacer" />
+                        <button className="sidebar-btn" onClick={() => window.open('/api/strava/auth', '_self')} title="Connecter Strava">
+                            🔗
+                            <span className="tooltip">Connecter Strava</span>
+                        </button>
+                        <button className="sidebar-btn" onClick={handleSync} disabled={syncing} title="Synchroniser">
+                            {syncing ? <span className="spinner" /> : '🔄'}
+                            <span className="tooltip">Synchroniser Strava</span>
+                        </button>
+                    </nav>
+
+                    <main className="main-content">
+                        {page === 'dashboard' && <Dashboard stravaStatus={stravaStatus} activePlan={activePlan} onSync={handleSync} syncing={syncing} />}
+                        {page === 'plan' && <PlanPage plans={plans} activePlan={activePlan} setActivePlan={setActivePlan} onRefresh={loadData} />}
+                        {page === 'calendar' && <CalendarPage activePlan={activePlan} />}
+                        {page === 'activities' && <ActivitiesPage />}
+                        {page === 'chat' && <ChatPage />}
+                    </main>
+                </div>
+            );
+        }
+
+        // ===================== DASHBOARD =====================
+
+        function Dashboard({ stravaStatus, activePlan, onSync, syncing }) {
+            const [stats, setStats] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                api.get('/api/stats?weeks=6').then(setStats).catch(console.error).finally(() => setLoading(false));
+            }, []);
+
+            const maxDist = stats?.weekly ? Math.max(...stats.weekly.map(w => w.distance_km), 1) : 1;
+
+            return (
+                <div className="animate-in">
+                    <div className="page-header">
+                        <h1 className="page-title">Tableau de bord</h1>
+                        <p className="page-subtitle">
+                            {activePlan ? `${activePlan.name} — ${activePlan.goal || ''}` : 'Aucun plan actif'}
+                        </p>
+                    </div>
+
+                    {/* Strava status */}
+                    <div className="strava-bar">
+                        <span className={`strava-dot ${stravaStatus?.connected ? 'connected' : 'disconnected'}`} />
+                        <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                            Strava {stravaStatus?.connected ? 'connecté' : 'non connecté'}
+                        </span>
+                        {!stravaStatus?.connected && (
+                            <button className="btn btn-sm btn-primary" style={{ marginLeft: 'auto' }}
+                                onClick={() => window.open('/api/strava/auth', '_self')}>
+                                Connecter Strava
+                            </button>
+                        )}
+                        {stravaStatus?.connected && (
+                            <button className="btn btn-sm btn-secondary" style={{ marginLeft: 'auto' }} onClick={onSync} disabled={syncing}>
+                                {syncing ? <><span className="spinner" /> Sync...</> : '🔄 Synchroniser'}
+                            </button>
+                        )}
+                    </div>
+
+                    {loading ? (
+                        <div className="empty-state"><span className="spinner" /></div>
+                    ) : stats ? (
+                        <>
+                            {/* Key stats */}
+                            <div className="stats-grid">
+                                <div className="stat-card">
+                                    <div className="stat-label">Sorties</div>
+                                    <div className="stat-value">{stats.total_runs}</div>
+                                    <div className="stat-change" style={{ color: 'var(--text-muted)' }}>6 dernières semaines</div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">Distance totale</div>
+                                    <div className="stat-value">{stats.total_distance_km}<span className="stat-unit">km</span></div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">Temps total</div>
+                                    <div className="stat-value">
+                                        {Math.floor(stats.total_time_min / 60)}
+                                        <span className="stat-unit">h</span>
+                                        {stats.total_time_min % 60}
+                                        <span className="stat-unit">min</span>
+                                    </div>
+                                </div>
+                                <div className="stat-card">
+                                    <div className="stat-label">Respect du plan</div>
+                                    <div className="stat-value">
+                                        {stats.plan_completion.rate}
+                                        <span className="stat-unit">%</span>
+                                    </div>
+                                    <div className="stat-change" style={{ color: 'var(--text-muted)' }}>
+                                        {stats.plan_completion.completed}/{stats.plan_completion.planned} séances
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Weekly volume chart */}
+                            <div className="card" style={{ marginBottom: 24 }}>
+                                <div className="card-title">Volume hebdomadaire (km)</div>
+                                <div className="weekly-bars">
+                                    {stats.weekly.map((w, i) => {
+                                        const pct = (w.distance_km / maxDist) * 100;
+                                        const weekLabel = new Date(w.week + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                                        return (
+                                            <div key={i} className="bar-col">
+                                                <span className="bar-value">{w.distance_km}</span>
+                                                <div className="bar" style={{ height: `${Math.max(pct, 3)}%` }} />
+                                                <span className="bar-label">{weekLabel}</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Weekly details */}
+                            {stats.weekly.length > 0 && (
+                                <div className="card">
+                                    <div className="card-title">Détails par semaine</div>
+                                    <div className="table-container">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Semaine du</th>
+                                                    <th>Sorties</th>
+                                                    <th>Distance</th>
+                                                    <th>Temps</th>
+                                                    <th>Allure moy.</th>
+                                                    <th>FC moy.</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {stats.weekly.map((w, i) => (
+                                                    <tr key={i}>
+                                                        <td>{new Date(w.week + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'long' })}</td>
+                                                        <td className="mono">{w.runs}</td>
+                                                        <td className="mono">{w.distance_km} km</td>
+                                                        <td className="mono">{Math.floor(w.time_min / 60)}h{(w.time_min % 60).toString().padStart(2, '0')}</td>
+                                                        <td className="mono">{w.avg_pace}/km</td>
+                                                        <td className="mono">{w.avg_hr ? `${w.avg_hr} bpm` : '—'}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="empty-state">
+                            <div className="empty-state-icon">📊</div>
+                            <p>Aucune donnée disponible. Connectez Strava et synchronisez vos activités pour voir vos stats.</p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ===================== PLAN PAGE =====================
+
+        function PlanPage({ plans, activePlan, setActivePlan, onRefresh }) {
+            const [workouts, setWorkouts] = useState([]);
+            const [loading, setLoading] = useState(false);
+            const [showNewPlan, setShowNewPlan] = useState(false);
+            const [showNewWorkout, setShowNewWorkout] = useState(false);
+            const [editingWorkout, setEditingWorkout] = useState(null);
+            const [editingPlan, setEditingPlan] = useState(null);
+
+            useEffect(() => {
+                if (activePlan) {
+                    loadWorkouts();
+                }
+            }, [activePlan]);
+
+            async function loadWorkouts() {
+                if (!activePlan) return;
+                setLoading(true);
+                try {
+                    const data = await api.get(`/api/workouts?plan_id=${activePlan.id}`);
+                    setWorkouts(data);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            async function handleStatusChange(workoutId, newStatus) {
+                await api.put(`/api/workouts/${workoutId}`, { status: newStatus });
+                loadWorkouts();
+            }
+
+            async function handleDeleteWorkout(id) {
+                if (!confirm('Supprimer cet entraînement ?')) return;
+                await api.del(`/api/workouts/${id}`);
+                loadWorkouts();
+            }
+
+            // Group workouts by week
+            const weekGroups = {};
+            workouts.forEach(w => {
+                const key = w.week_number || Math.ceil(
+                    (new Date(w.date) - new Date(activePlan?.start_date)) / (7 * 24 * 60 * 60 * 1000)
+                );
+                if (!weekGroups[key]) weekGroups[key] = [];
+                weekGroups[key].push(w);
+            });
+
+            return (
+                <div className="animate-in">
+                    <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div>
+                            <h1 className="page-title">Plan d'entraînement</h1>
+                            {activePlan && <p className="page-subtitle">
+                                {activePlan.name} — {activePlan.goal}
+                                <button className="btn btn-ghost btn-sm" style={{ marginLeft: 8 }}
+                                    onClick={() => setEditingPlan(activePlan)}>Modifier le plan</button>
+                            </p>}
+                        </div>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="btn btn-secondary" onClick={() => setShowNewPlan(true)}>+ Nouveau plan</button>
+                            {activePlan && <button className="btn btn-primary" onClick={() => setShowNewWorkout(true)}>+ Ajouter séance</button>}
+                        </div>
+                    </div>
+
+                    {/* Plan selector */}
+                    {plans.length > 1 && (
+                        <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                            {plans.map(p => (
+                                <button
+                                    key={p.id}
+                                    className={`btn ${activePlan?.id === p.id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+                                    onClick={() => setActivePlan(p)}
+                                >
+                                    {p.name}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {!activePlan ? (
+                        <div className="empty-state">
+                            <div className="empty-state-icon">📋</div>
+                            <p>Créez votre premier plan d'entraînement pour commencer.</p>
+                            <button className="btn btn-primary" onClick={() => setShowNewPlan(true)}>Créer un plan</button>
+                        </div>
+                    ) : loading ? (
+                        <div className="empty-state"><span className="spinner" /></div>
+                    ) : workouts.length === 0 ? (
+                        <div className="empty-state">
+                            <div className="empty-state-icon">🗓️</div>
+                            <p>Aucune séance dans ce plan. Ajoutez vos premiers entraînements.</p>
+                            <button className="btn btn-primary" onClick={() => setShowNewWorkout(true)}>Ajouter une séance</button>
+                        </div>
+                    ) : (
+                        <div className="card">
+                            <div className="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Séance</th>
+                                            <th>Distance prévue</th>
+                                            <th>Allure cible</th>
+                                            <th>Réalisé</th>
+                                            <th>Statut</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {workouts.map(w => {
+                                            const isPast = new Date(w.date) < new Date(new Date().toDateString());
+                                            const isToday = w.date === new Date().toISOString().split('T')[0];
+                                            return (
+                                                <tr key={w.id} style={isToday ? { background: 'var(--accent-glow)' } : {}}>
+                                                    <td>
+                                                        <span className="mono">
+                                                            {new Date(w.date + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })}
+                                                        </span>
+                                                        {isToday && <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--accent)' }}>Aujourd'hui</span>}
+                                                    </td>
+                                                    <td>
+                                                        <span className={`badge-type ${WORKOUT_TYPES[w.workout_type]?.color || ''}`}>
+                                                            {WORKOUT_TYPES[w.workout_type]?.label || w.workout_type}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div style={{ fontWeight: 500 }}>{w.title}</div>
+                                                        {w.description && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{w.description}</div>}
+                                                    </td>
+                                                    <td className="mono">{w.planned_distance_km ? `${w.planned_distance_km} km` : '—'}</td>
+                                                    <td className="mono">{w.planned_pace_min_km || '—'}</td>
+                                                    <td>
+                                                        {w.actual ? (
+                                                            <div style={{ fontSize: 12, lineHeight: 1.5 }}>
+                                                                <span className="mono">{w.actual.distance_km} km</span>
+                                                                <span style={{ color: 'var(--text-muted)', margin: '0 4px' }}>·</span>
+                                                                <span className="mono">{w.actual.pace}/km</span>
+                                                                {w.actual.avg_hr && (
+                                                                    <>
+                                                                        <span style={{ color: 'var(--text-muted)', margin: '0 4px' }}>·</span>
+                                                                        <span className="mono" style={{ color: 'var(--red)' }}>♥ {Math.round(w.actual.avg_hr)}</span>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        ) : '—'}
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            className="form-select"
+                                                            style={{ padding: '4px 8px', fontSize: 11, width: 'auto', minWidth: 90 }}
+                                                            value={w.status}
+                                                            onChange={e => handleStatusChange(w.id, e.target.value)}
+                                                        >
+                                                            <option value="planned">⏳ Prévu</option>
+                                                            <option value="completed">✅ Fait</option>
+                                                            <option value="skipped">⏭️ Raté</option>
+                                                            <option value="partial">⚡ Partiel</option>
+                                                        </select>
+                                                    </td>
+                                                    <td>
+                                                        <button className="btn btn-ghost btn-sm" onClick={() => setEditingWorkout(w)}>✏️</button>
+                                                        <button className="btn btn-ghost btn-sm" onClick={() => handleDeleteWorkout(w.id)}>🗑️</button>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Modals */}
+                    {showNewPlan && <NewPlanModal onClose={() => setShowNewPlan(false)} onCreated={() => { setShowNewPlan(false); onRefresh(); }} />}
+                    {showNewWorkout && activePlan && (
+                        <WorkoutModal
+                            planId={activePlan.id}
+                            onClose={() => setShowNewWorkout(false)}
+                            onSaved={() => { setShowNewWorkout(false); loadWorkouts(); }}
+                        />
+                    )}
+                    {editingWorkout && (
+                        <WorkoutModal
+                            planId={activePlan.id}
+                            workout={editingWorkout}
+                            onClose={() => setEditingWorkout(null)}
+                            onSaved={() => { setEditingWorkout(null); loadWorkouts(); }}
+                        />
+                    )}
+                    {editingPlan && (
+                        <NewPlanModal
+                            plan={editingPlan}
+                            onClose={() => setEditingPlan(null)}
+                            onCreated={() => { setEditingPlan(null); onRefresh(); }}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // ===================== MODALS =====================
+
+        function NewPlanModal({ plan, onClose, onCreated }) {
+            const [form, setForm] = useState({
+                name: plan?.name || '',
+                description: plan?.description || '',
+                start_date: plan?.start_date || new Date().toISOString().split('T')[0],
+                end_date: plan?.end_date || '',
+                goal: plan?.goal || '',
+            });
+
+            async function handleSubmit(e) {
+                e.preventDefault();
+                if (plan) {
+                    await api.put(`/api/plans/${plan.id}`, form);
+                } else {
+                    await api.post('/api/plans', form);
+                }
+                onCreated();
+            }
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <h2 className="modal-title">{plan ? "Modifier le plan" : "Nouveau plan d'entraînement"}</h2>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label className="form-label">Nom du plan</label>
+                                <input className="form-input" placeholder="Ex: Prépa Semi-Marathon Lyon 2026"
+                                    value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Objectif</label>
+                                <input className="form-input" placeholder="Ex: Semi-marathon < 1h45"
+                                    value={form.goal} onChange={e => setForm({ ...form, goal: e.target.value })} />
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Date de début</label>
+                                    <input type="date" className="form-input" value={form.start_date}
+                                        onChange={e => setForm({ ...form, start_date: e.target.value })} required />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Date de fin</label>
+                                    <input type="date" className="form-input" value={form.end_date}
+                                        onChange={e => setForm({ ...form, end_date: e.target.value })} required />
+                                </div>
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Description (optionnel)</label>
+                                <textarea className="form-textarea" placeholder="Notes sur le plan..."
+                                    value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+                            </div>
+                            <div className="modal-actions">
+                                <button type="button" className="btn btn-secondary" onClick={onClose}>Annuler</button>
+                                <button type="submit" className="btn btn-primary">{plan ? 'Enregistrer' : 'Créer le plan'}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        function WorkoutModal({ planId, workout, onClose, onSaved }) {
+            const [form, setForm] = useState({
+                plan_id: planId,
+                date: workout?.date || new Date().toISOString().split('T')[0],
+                workout_type: workout?.workout_type || 'easy_run',
+                title: workout?.title || '',
+                description: workout?.description || '',
+                planned_distance_km: workout?.planned_distance_km || '',
+                planned_duration_min: workout?.planned_duration_min || '',
+                planned_pace_min_km: workout?.planned_pace_min_km || '',
+                target_hr_zone: workout?.target_hr_zone || '',
+                week_number: workout?.week_number || '',
+                notes: workout?.notes || '',
+            });
+
+            async function handleSubmit(e) {
+                e.preventDefault();
+                const payload = {
+                    ...form,
+                    planned_distance_km: form.planned_distance_km ? parseFloat(form.planned_distance_km) : null,
+                    planned_duration_min: form.planned_duration_min ? parseFloat(form.planned_duration_min) : null,
+                    week_number: form.week_number ? parseInt(form.week_number) : null,
+                };
+                if (workout) {
+                    await api.put(`/api/workouts/${workout.id}`, payload);
+                } else {
+                    await api.post('/api/workouts', payload);
+                }
+                onSaved();
+            }
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <h2 className="modal-title">{workout ? 'Modifier la séance' : 'Nouvelle séance'}</h2>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Date</label>
+                                    <input type="date" className="form-input" value={form.date}
+                                        onChange={e => setForm({ ...form, date: e.target.value })} required />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Type</label>
+                                    <select className="form-select" value={form.workout_type}
+                                        onChange={e => setForm({ ...form, workout_type: e.target.value })}>
+                                        {Object.entries(WORKOUT_TYPES).map(([k, v]) => (
+                                            <option key={k} value={k}>{v.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Titre</label>
+                                <input className="form-input" placeholder="Ex: Footing endurance fondamentale"
+                                    value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Description / Consignes</label>
+                                <textarea className="form-textarea" placeholder="Ex: 45min en zone 2, allure confortable..."
+                                    value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Distance prévue (km)</label>
+                                    <input type="number" step="0.1" className="form-input" placeholder="10"
+                                        value={form.planned_distance_km} onChange={e => setForm({ ...form, planned_distance_km: e.target.value })} />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Durée prévue (min)</label>
+                                    <input type="number" className="form-input" placeholder="45"
+                                        value={form.planned_duration_min} onChange={e => setForm({ ...form, planned_duration_min: e.target.value })} />
+                                </div>
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Allure cible (min/km)</label>
+                                    <input className="form-input" placeholder="5:30"
+                                        value={form.planned_pace_min_km} onChange={e => setForm({ ...form, planned_pace_min_km: e.target.value })} />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Zone FC cible</label>
+                                    <input className="form-input" placeholder="Zone 2 ou 140-155 bpm"
+                                        value={form.target_hr_zone} onChange={e => setForm({ ...form, target_hr_zone: e.target.value })} />
+                                </div>
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">N° de semaine</label>
+                                    <input type="number" className="form-input" placeholder="1"
+                                        value={form.week_number} onChange={e => setForm({ ...form, week_number: e.target.value })} />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Notes</label>
+                                    <input className="form-input" placeholder="Notes libres..."
+                                        value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+                                </div>
+                            </div>
+                            <div className="modal-actions">
+                                <button type="button" className="btn btn-secondary" onClick={onClose}>Annuler</button>
+                                <button type="submit" className="btn btn-primary">{workout ? 'Modifier' : 'Ajouter'}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // ===================== CALENDAR =====================
+
+        function CalendarPage({ activePlan }) {
+            const [currentDate, setCurrentDate] = useState(new Date());
+            const [workouts, setWorkouts] = useState([]);
+            const [activities, setActivities] = useState([]);
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            useEffect(() => {
+                const start = new Date(year, month, 1);
+                const end = new Date(year, month + 1, 0);
+                const startStr = start.toISOString().split('T')[0];
+                const endStr = end.toISOString().split('T')[0];
+
+                Promise.all([
+                    activePlan ? api.get(`/api/workouts?plan_id=${activePlan.id}&start_date=${startStr}&end_date=${endStr}`) : Promise.resolve([]),
+                    api.get(`/api/strava/activities?limit=100`),
+                ]).then(([w, a]) => {
+                    setWorkouts(w);
+                    setActivities(a);
+                }).catch(console.error);
+            }, [currentDate, activePlan]);
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const startOffset = (firstDay + 6) % 7; // Monday start
+
+            const today = new Date().toISOString().split('T')[0];
+            const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+            const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+            const cells = [];
+            for (let i = 0; i < startOffset; i++) {
+                const d = new Date(year, month, -startOffset + i + 1);
+                cells.push({ date: d, inMonth: false });
+            }
+            for (let i = 1; i <= daysInMonth; i++) {
+                cells.push({ date: new Date(year, month, i), inMonth: true });
+            }
+            const remaining = 7 - (cells.length % 7);
+            if (remaining < 7) {
+                for (let i = 1; i <= remaining; i++) {
+                    cells.push({ date: new Date(year, month + 1, i), inMonth: false });
+                }
+            }
+
+            function getEventsForDate(dateStr) {
+                const events = [];
+                workouts.forEach(w => {
+                    if (w.date === dateStr) {
+                        events.push({
+                            type: 'workout',
+                            label: w.title,
+                            workoutType: w.workout_type,
+                            status: w.status,
+                        });
+                    }
+                });
+                activities.forEach(a => {
+                    if (a.date && a.date.startsWith(dateStr)) {
+                        events.push({
+                            type: 'activity',
+                            label: `${a.distance_km}km · ${a.pace}/km`,
+                        });
+                    }
+                });
+                return events;
+            }
+
+            return (
+                <div className="animate-in">
+                    <div className="page-header">
+                        <h1 className="page-title">Calendrier</h1>
+                    </div>
+
+                    <div className="calendar-nav">
+                        <button className="nav-btn" onClick={() => setCurrentDate(new Date(year, month - 1, 1))}>◀</button>
+                        <h3>{monthNames[month]} {year}</h3>
+                        <button className="nav-btn" onClick={() => setCurrentDate(new Date(year, month + 1, 1))}>▶</button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => setCurrentDate(new Date())} style={{ marginLeft: 8 }}>Aujourd'hui</button>
+                    </div>
+
+                    <div className="calendar-grid">
+                        {days.map(d => <div key={d} className="calendar-header">{d}</div>)}
+                        {cells.map((cell, i) => {
+                            const dateStr = cell.date.toISOString().split('T')[0];
+                            const isToday = dateStr === today;
+                            const events = getEventsForDate(dateStr);
+                            return (
+                                <div
+                                    key={i}
+                                    className={`calendar-day ${!cell.inMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}`}
+                                >
+                                    <div className="calendar-day-number">{cell.date.getDate()}</div>
+                                    {events.map((ev, j) => (
+                                        <div
+                                            key={j}
+                                            className={`calendar-event ${
+                                                ev.type === 'workout'
+                                                    ? WORKOUT_TYPES[ev.workoutType]?.color || ''
+                                                    : ''
+                                            }`}
+                                            style={ev.type === 'activity' ? {
+                                                background: 'var(--accent-glow)',
+                                                color: 'var(--accent)',
+                                            } : {}}
+                                        >
+                                            {ev.type === 'workout' && (ev.status === 'completed' ? '✅ ' : ev.status === 'skipped' ? '⏭️ ' : '')}
+                                            {ev.label}
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        // ===================== ACTIVITIES PAGE =====================
+
+        function ActivitiesPage() {
+            const [activities, setActivities] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [expanded, setExpanded] = useState(null);
+
+            useEffect(() => {
+                api.get('/api/strava/activities?limit=50')
+                    .then(setActivities)
+                    .catch(console.error)
+                    .finally(() => setLoading(false));
+            }, []);
+
+            return (
+                <div className="animate-in">
+                    <div className="page-header">
+                        <h1 className="page-title">Activités Strava</h1>
+                        <p className="page-subtitle">{activities.length} courses synchronisées</p>
+                    </div>
+
+                    {loading ? (
+                        <div className="empty-state"><span className="spinner" /></div>
+                    ) : activities.length === 0 ? (
+                        <div className="empty-state">
+                            <div className="empty-state-icon">🏃</div>
+                            <p>Aucune activité synchronisée. Connectez Strava et lancez une synchro.</p>
+                        </div>
+                    ) : (
+                        <div className="card">
+                            <div className="table-container">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Nom</th>
+                                            <th>Distance</th>
+                                            <th>Durée</th>
+                                            <th>Allure</th>
+                                            <th>FC moy</th>
+                                            <th>FC max</th>
+                                            <th>Cadence</th>
+                                            <th>D+</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {activities.map(a => (
+                                            <React.Fragment key={a.strava_id}>
+                                                <tr onClick={() => setExpanded(expanded === a.strava_id ? null : a.strava_id)}
+                                                    style={{ cursor: 'pointer' }}>
+                                                    <td className="mono">
+                                                        {new Date(a.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' })}
+                                                    </td>
+                                                    <td style={{ fontWeight: 500 }}>{a.name}</td>
+                                                    <td className="mono">{a.distance_km} km</td>
+                                                    <td className="mono">{a.moving_time}</td>
+                                                    <td className="mono" style={{ color: 'var(--accent)' }}>{a.pace}/km</td>
+                                                    <td className="mono">{a.avg_hr ? `${Math.round(a.avg_hr)}` : '—'}</td>
+                                                    <td className="mono">{a.max_hr ? `${Math.round(a.max_hr)}` : '—'}</td>
+                                                    <td className="mono">{a.cadence ? `${Math.round(a.cadence)}` : '—'}</td>
+                                                    <td className="mono">{a.elevation ? `${Math.round(a.elevation)}m` : '—'}</td>
+                                                </tr>
+                                                {expanded === a.strava_id && a.splits && a.splits.length > 0 && (
+                                                    <tr>
+                                                        <td colSpan={9} style={{ padding: '16px', background: 'var(--bg-secondary)' }}>
+                                                            <div className="card-title" style={{ marginBottom: 8 }}>Splits par kilomètre</div>
+                                                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                                                {a.splits.map((s, i) => (
+                                                                    <div key={i} style={{
+                                                                        background: 'var(--bg-card)',
+                                                                        border: '1px solid var(--border)',
+                                                                        borderRadius: 6,
+                                                                        padding: '6px 10px',
+                                                                        fontSize: 11,
+                                                                        textAlign: 'center',
+                                                                    }}>
+                                                                        <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>Km {s.km}</div>
+                                                                        <div className="mono" style={{ fontWeight: 600, color: 'var(--accent)' }}>{s.pace}</div>
+                                                                        {s.hr && <div className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>♥ {Math.round(s.hr)}</div>}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </React.Fragment>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ===================== CHAT PAGE =====================
+
+        function ChatPage() {
+            const [messages, setMessages] = useState([]);
+            const [input, setInput] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [historyLoaded, setHistoryLoaded] = useState(false);
+            const messagesEnd = useRef(null);
+
+            useEffect(() => {
+                api.get('/api/chat/history')
+                    .then(msgs => {
+                        setMessages(msgs);
+                        setHistoryLoaded(true);
+                    })
+                    .catch(console.error);
+            }, []);
+
+            useEffect(() => {
+                messagesEnd.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [messages]);
+
+            async function sendMessage() {
+                if (!input.trim() || loading) return;
+                const msg = input.trim();
+                setInput('');
+                setMessages(prev => [...prev, { role: 'user', content: msg }]);
+                setLoading(true);
+
+                try {
+                    const data = await api.post('/api/chat', { message: msg });
+                    setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+                } catch (e) {
+                    setMessages(prev => [...prev, { role: 'assistant', content: `❌ Erreur : ${e.message}` }]);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            function handleKeyDown(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            }
+
+            const suggestions = [
+                "Comment s'est passée ma dernière semaine d'entraînement ?",
+                "Est-ce que mon allure progresse ces dernières semaines ?",
+                "Dois-je ajuster mon plan en fonction de mes dernières performances ?",
+                "Quels sont les signes à surveiller pour éviter le surentraînement ?",
+            ];
+
+            return (
+                <div className="animate-in">
+                    <div className="page-header">
+                        <h1 className="page-title">Coach IA</h1>
+                        <p className="page-subtitle">Discutez de votre entraînement avec Claude — il a accès à toutes vos données</p>
+                    </div>
+
+                    <div className="chat-container">
+                        <div className="chat-messages">
+                            {messages.length === 0 && historyLoaded && (
+                                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                                    <div style={{ fontSize: 48, marginBottom: 16 }}>🏃‍♂️💬</div>
+                                    <p style={{ color: 'var(--text-secondary)', marginBottom: 24, maxWidth: 400, margin: '0 auto 24px' }}>
+                                        Posez vos questions sur votre entraînement. Le coach a accès à votre plan, vos activités Strava et vos statistiques.
+                                    </p>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+                                        {suggestions.map((s, i) => (
+                                            <button key={i} className="btn btn-secondary btn-sm"
+                                                onClick={() => { setInput(s); }}
+                                                style={{ fontSize: 12, maxWidth: 280, textAlign: 'left' }}>
+                                                {s}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            {messages.map((m, i) => (
+                                <div key={i} className={`chat-msg ${m.role}`}>
+                                    {m.content}
+                                </div>
+                            ))}
+                            {loading && (
+                                <div className="chat-msg assistant" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                    <span className="spinner" /> Réflexion en cours...
+                                </div>
+                            )}
+                            <div ref={messagesEnd} />
+                        </div>
+
+                        <div className="chat-input-area">
+                            <input
+                                className="chat-input"
+                                placeholder="Posez votre question au coach..."
+                                value={input}
+                                onChange={e => setInput(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                disabled={loading}
+                            />
+                            <button className="btn btn-primary" onClick={sendMessage} disabled={loading || !input.trim()}>
+                                {loading ? <span className="spinner" /> : 'Envoyer'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ===================== RENDER =====================
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
